@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f2ec"><meta name="description" content="Unduh rilis resmi Afterglow dan kirim ulasan setelah mencoba aplikasi."><title>Unduh & ulasan · Afterglow</title><link rel="stylesheet" href="/style.css"><style>
+.reviewbox{max-width:820px;margin:18px auto 70px;padding:clamp(16px,3vw,26px);border:1px solid #deddd5;border-radius:16px;background:#fffefa}
+.reviewbox form{display:grid;gap:14px}.reviewbox label{display:grid;gap:7px}.reviewbox article{padding:16px 0;border-top:1px solid #e8e6df}.reviewbox article p{white-space:pre-wrap;overflow-wrap:anywhere}.rating-summary{display:flex;align-items:center;gap:14px;padding:14px 0;min-height:62px}.rating-number{font-size:2.15rem;font-weight:650;letter-spacing:-.06em}.review-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.review-meta{color:#6d7068;font-size:.88rem}.review-empty{padding:20px;border:1px dashed #d9d8cf;border-radius:10px;color:#77786f;background:#fbfaf6}.release-area{padding-top:10px}
+</style></head><body>
+<header class="wrap top"><a class="brand" href="/"><span class="mark">a.</span> afterglow</a><nav class="nav" data-nav aria-label="Navigasi utama"></nav><button class="lang" data-lang>EN ↗</button></header>
+<main>
+<section class="wrap pagehead"><div class="kicker">OFFICIAL RELEASE</div><h1>Unduh dan<br><em>beri ulasan.</em></h1><p class="lead">Pilih rilis resmi untuk mengunduh APK/AAB. Setelah unduhan dimulai, kamu bisa memberi rating dan ulasan dari perangkat yang sama.</p><a class="btn" href="#release-list">Lihat rilis terbaru ↓</a></section>
+<section id="release-list" class="wrap section release-area"><div class="section-head"><div><div class="kicker">DOWNLOAD / 01</div><h2>Rilis resmi</h2></div><p class="section-note">File yang tampil di sini berasal dari katalog rilis Afterglow.</p></div><div id="releases"><div class="empty">Memuat daftar rilis…</div></div></section>
+<section class="wrap section"><div class="reviewbox">
+<div class="review-head"><div><div class="kicker">COMMUNITY / 02</div><h2>Ulasan pengguna</h2></div><div class="review-meta" id="live-status" role="status">Memuat ulasan…</div></div>
+<div id="rating-summary" class="rating-summary"><span class="rating-number">—</span><span>Memeriksa rating…</span></div>
+<form id="rf"><input id="device" type="hidden" value="Perangkat tidak teridentifikasi">
+<label>Rating<select id="rating" required><option value="">Pilih rating</option><option value="5">★★★★★ · Sangat puas</option><option value="4">★★★★☆ · Puas</option><option value="3">★★★☆☆ · Cukup</option><option value="2">★★☆☆☆ · Kurang</option><option value="1">★☆☆☆☆ · Tidak puas</option></select></label>
+<label>Ulasan<textarea id="review" required maxlength="1000" rows="4" placeholder="Ceritakan pengalaman menggunakan Afterglow…"></textarea></label>
+<button class="btn" id="submit-review" type="submit">Kirim ulasan ↗</button><p class="muted" id="review-hint">Ulasan tersedia setelah kamu memulai unduhan rilis resmi melalui tombol di atas.</p><p id="status" class="muted" aria-live="polite"></p></form>
+<div class="review-head" style="margin-top:24px"><strong>Rating publik</strong><button class="btn secondary" id="refresh-reviews" type="button">Muat ulang</button></div>
+<div id="reviews" class="review-list"><div class="review-empty">Memeriksa ulasan…</div></div>
+</div></section>
+</main>
+<footer class="wrap footer"><span><strong>afterglow.</strong> Dibuat untuk ide yang bergerak.</span><span>© <span data-year></span> Afterglow · <a href="/help.html">Support</a></span></footer>
+<script src="/common.js"></script>
+<script>
+const DOWNLOAD_API="https://zazhkyiefnrkolfilqhk.supabase.co/functions/v1/afterglow-api";
+const DOWNLOAD_API_KEY="sb_publishable_tySzg_Fjq_oZ3KnTVm9gZA_Y9G4d4fi";
+const REVIEW_TOKEN_KEY="afterglow_review_token_v2",DEVICE_KEY="afterglow_device_model_v1";
+const $d=(s)=>document.querySelector(s);
+async function detectDeviceModel(){
+ try{const cached=localStorage.getItem(DEVICE_KEY);if(cached){$d("#device").value=cached;return cached}}catch{}
+ let model="";try{if(navigator.userAgentData?.getHighEntropyValues){const info=await navigator.userAgentData.getHighEntropyValues(["model"]);model=(info.model||"").trim()}}catch{}
+ if(!model){const ua=navigator.userAgent||"",match=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/|[;)])/i);if(match)model=match[1].trim()}
+ if(!model){const ua=navigator.userAgent||"";model=/Android/i.test(ua)?"Perangkat Android":/iPhone/i.test(ua)?"iPhone":/iPad/i.test(ua)?"iPad":"Perangkat tidak teridentifikasi"}
+ model=model.replace(/\s+Build\/.*/i,"").slice(0,40);$d("#device").value=model;try{localStorage.setItem(DEVICE_KEY,model)}catch{}return model;
+}
+function paintReviews(rows){
+ const root=$d("#reviews"),summary=$d("#rating-summary");root.replaceChildren();summary.replaceChildren();
+ if(!rows.length){const score=document.createElement("span");score.className="rating-number";score.textContent="—";const label=document.createElement("span");label.textContent="Belum ada rating publik";summary.append(score,label);const empty=document.createElement("div");empty.className="review-empty";empty.textContent="Belum ada ulasan yang dipublikasikan. Setelah menggunakan Afterglow, kamu bisa menjadi yang pertama berbagi pengalaman.";root.append(empty);return}
+ const average=rows.reduce((sum,row)=>sum+Number(row.rating||0),0)/rows.length;const score=document.createElement("span");score.className="rating-number";score.textContent=average.toFixed(1);const label=document.createElement("span");label.textContent="★".repeat(Math.round(average))+"☆".repeat(5-Math.round(average))+" · "+rows.length+" ulasan";summary.append(score,label);
+ for(const row of rows){const article=document.createElement("article"),head=document.createElement("strong"),p=document.createElement("p"),meta=document.createElement("div");const stars=Math.max(0,Math.min(5,Number(row.rating)||0));head.textContent=(row.display_name||row.device_model||"Pengguna Afterglow")+" · "+"★".repeat(stars)+"☆".repeat(5-stars);p.textContent=row.review_text||"";meta.className="review-meta";if(row.created_at){const date=new Date(row.created_at);if(!Number.isNaN(date.getTime()))meta.textContent=date.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}article.append(head,p,meta);if(row.dev_reply){const reply=document.createElement("p");reply.className="muted";reply.textContent="Balasan Afterglow: "+row.dev_reply;article.append(reply)}root.append(article)}
+}
+let reviewFetchPromise=null;
+async function loadReviews(){
+ if(reviewFetchPromise)return reviewFetchPromise;
+ const out=$d("#live-status"),root=$d("#reviews");
+ let finished=false;
+ out.textContent="Memeriksa ulasan…";
+ root.replaceChildren();
+ const initial=document.createElement("div");
+ initial.className="review-empty";
+ initial.textContent="Memeriksa ulasan…";
+ root.append(initial);
+ const visualTimer=setTimeout(()=>{
+  if(!finished){
+   out.textContent="Belum ada ulasan";
+   root.replaceChildren();
+   const hint=document.createElement("div");
+   hint.className="review-empty";
+   hint.textContent="Belum ada ulasan publik. Jadilah yang pertama berbagi pengalaman.";
+   root.append(hint);
+  }
+ },2000);
+ reviewFetchPromise=(async()=>{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+   const response=await fetch(DOWNLOAD_API+"/reviews",{cache:"no-store",headers:{apikey:DOWNLOAD_API_KEY},signal:controller.signal});
+   if(!response.ok)throw new Error("Server ulasan merespons "+response.status);
+   const payload=await response.json();
+   const rows=Array.isArray(payload)?payload:(payload.reviews||payload.data||[]);
+   paintReviews(Array.isArray(rows)?rows:[]);
+   out.textContent=rows.length?"Diperbarui "+new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}):"Belum ada ulasan publik";
+  }catch(error){
+   out.textContent=error.name==="AbortError"?"Layanan ulasan belum merespons":"Ulasan belum dapat dimuat";
+   root.replaceChildren();
+   const box=document.createElement("div");
+   box.className="review-empty";
+   box.textContent=error.name==="AbortError"?"Pemeriksaan melewati batas 10 detik. Tekan Muat ulang untuk mencoba lagi.":"Koneksi ke layanan ulasan gagal. Periksa koneksi lalu tekan Muat ulang.";
+   root.append(box);
+  }finally{
+   finished=true;
+   clearTimeout(timeout);
+   clearTimeout(visualTimer);
+   reviewFetchPromise=null;
+  }
+ })();
+ return reviewFetchPromise;
+}
+$d("#refresh-reviews").addEventListener("click",loadReviews);
+$d("#rf").addEventListener("submit",async event=>{
+ event.preventDefault();const note=$d("#status"),button=$d("#submit-review");button.disabled=true;note.textContent="Mengirim ulasan…";
+ try{const model=await detectDeviceModel(),token=localStorage.getItem(REVIEW_TOKEN_KEY);if(!token)throw new Error("Klik Unduh pada salah satu rilis resmi di atas terlebih dahulu. Token ulasan dibuat saat unduhan dimulai.");const response=await fetch(DOWNLOAD_API+"/reviews",{method:"POST",headers:{"Content-Type":"application/json",apikey:DOWNLOAD_API_KEY},body:JSON.stringify({token,rating:Number($d("#rating").value),review_text:$d("#review").value.trim(),device_model:model})});const payload=await response.json().catch(()=>({}));if(!response.ok)throw new Error(payload.error?.message||payload.message||"Ulasan gagal dikirim.");localStorage.removeItem(REVIEW_TOKEN_KEY);note.textContent="Ulasan berhasil dikirim dan menunggu moderasi. Terima kasih!";event.currentTarget.reset();await loadReviews()}
+ catch(error){note.textContent=error.message||"Ulasan gagal dikirim."}finally{button.disabled=false}
+});
+document.addEventListener("click",async event=>{
+ const link=event.target.closest("a[data-download-release]");
+ if(!link||link.getAttribute("aria-disabled")==="true")return;
+ event.preventDefault();
+ if(link.dataset.preparing==="1")return;
+ link.dataset.preparing="1";
+ const destination=link.href;
+ const popup=window.open("about:blank","_blank");
+ try{
+  const model=await detectDeviceModel(),token=crypto.randomUUID();
+  const response=await fetch(DOWNLOAD_API+"/downloads/register",{
+   method:"POST",
+   headers:{"Content-Type":"application/json",apikey:DOWNLOAD_API_KEY},
+   body:JSON.stringify({token,release_id:link.dataset.downloadRelease,device_model:model,platform:"android"})
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error?.message||payload.message||"Token ulasan belum dapat didaftarkan.");
+  localStorage.setItem(REVIEW_TOKEN_KEY,token);
+  localStorage.setItem(REVIEW_TOKEN_KEY+"_created",String(Date.now()));
+  $d("#status").textContent="Unduhan dibuka. Setelah mencoba aplikasi, kamu bisa mengirim ulasan di halaman ini.";
+ }catch(error){
+  $d("#status").textContent="Unduhan tetap dibuka, tetapi pendaftaran token ulasan gagal: "+(error.message||"layanan belum tersedia");
+ }finally{
+  if(popup)popup.location.replace(destination);else location.assign(destination);
+  link.dataset.preparing="";
+ }
+});
+if(typeof renderReleases==="function")renderReleases("#releases",100);
+detectDeviceModel();loadReviews();
+</script></body></html><script async data-explicit-opt-in="true" data-deployment-id="dpl_EBmakPURWaydMZzJLiV3iDm5yaXe" src="https://vercel.live/_next-live/feedback/feedback.js"></script><script async data-explicit-opt-in="true" data-deployment-id="dpl_8BfbYr9afYFvKTyo7QpQTq8w9PLG" src="https://vercel.live/_next-live/feedback/feedback.js"></script>
