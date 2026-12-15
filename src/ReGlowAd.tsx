@@ -1,5 +1,6 @@
 import React from "react";
-import {AbsoluteFill,Sequence,Img,Audio,staticFile,useCurrentFrame,useVideoConfig,interpolate,spring,Easing} from "remotion";
+import {AbsoluteFill,Sequence,Img,staticFile,useCurrentFrame,useVideoConfig,interpolate,spring} from "remotion";
+import { Audio } from "@remotion/media";
 const V="#9b78ff",W="#f5f4fa",M="#a8a8b7",BG="#090a0f",cl={extrapolateLeft:"clamp" as const,extrapolateRight:"clamp" as const};
 const Back:React.FC<{glow?:string}>=({glow="rgba(130,94,255,.18)"})=><AbsoluteFill style={{background:"radial-gradient(ellipse at 68% 45%,"+glow+" 0%,transparent 46%),linear-gradient(135deg,#090a0f,#10111a 55%,#08090d)"}}><div style={{position:"absolute",inset:0,backgroundImage:"linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px)",backgroundSize:"80px 80px"}}/></AbsoluteFill>;
 const Grain:React.FC=()=>{const f=useCurrentFrame();return <AbsoluteFill style={{pointerEvents:"none",opacity:.04,backgroundImage:"radial-gradient(#fff .5px,transparent .5px)",backgroundSize:"4px 4px",transform:"translateX("+(f%4)+"px)"}}/>};
